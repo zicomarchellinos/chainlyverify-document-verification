@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChainlyVerify — Verifikasi Keaslian Dokumen</title>
+<meta name="description" content="Register a document's SHA-256 hash and let anyone verify its authenticity. File contents are never stored.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#top" aria-label="ChainlyVerify">
+    <span class="brand-mark" aria-hidden="true">✓</span>
+    <span>Chainly<strong>Verify</strong></span>
+  </a>
+  <nav class="nav-links" aria-label="Utama">
+    <a href="#register" data-i18n="navRegister">Daftarkan</a>
+    <a href="#verify" data-i18n="navVerify">Verifikasi</a>
+    <a href="#registry" data-i18n="navRegistry">Registry</a>
+    <a href="#stats" data-i18n="navStats">Statistik</a>
+    <a href="#revoke" data-i18n="navRevoke">Cabut</a>
+  </nav>
+  <div class="lang-toggle" role="group" aria-label="Bahasa / Language">
+    <button type="button" id="langId" class="active">ID</button>
+    <button type="button" id="langEn">EN</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow" data-i18n="heroEyebrow">Hash SHA-256 · Tanpa menyimpan file · Anchor Sepolia (simulasi)</p>
+    <h1 data-i18n="heroTitle">Buktikan dokumen itu asli, tanpa mengunggah isinya.</h1>
+    <p class="hero-sub" data-i18n="heroSub">Daftarkan sidik jari digital (hash SHA-256) dokumen Anda. Siapa pun dapat memverifikasi file yang sama persis — satu karakter berubah, hash-nya berbeda total. Isi file tidak pernah disimpan di server.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#register" data-i18n="heroCtaRegister">Daftarkan dokumen</a>
+      <a class="btn btn-ghost" href="#verify" data-i18n="heroCtaVerify">Verifikasi dokumen</a>
+    </div>
+    <div class="stat-strip" id="statStrip" aria-live="polite">
+      <div class="stat-card"><span class="stat-num" id="statDocs">–</span><span class="stat-label" data-i18n="statDocs">Dokumen terdaftar</span></div>
+      <div class="stat-card"><span class="stat-num" id="statVerifs">–</span><span class="stat-label" data-i18n="statVerifs">Total verifikasi</span></div>
+      <div class="stat-card"><span class="stat-num" id="statActive">–</span><span class="stat-label" data-i18n="statActive">Dokumen aktif</span></div>
+      <div class="stat-card"><span class="stat-num" id="statRevoked">–</span><span class="stat-label" data-i18n="statRevoked">Dicabut</span></div>
+    </div>
+  </section>
+
+  <section id="register" class="card">
+    <h2 data-i18n="registerTitle">Daftarkan dokumen</h2>
+    <p class="muted" data-i18n="registerSub">File di-hash di memori server lalu dibuang. Yang disimpan hanya hash + metadata. Format: PDF, gambar, DOC/DOCX, TXT (maks. 10 MB).</p>
+    <form id="registerForm">
+      <label><span data-i18n="fieldFile">File dokumen</span>
+        <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.txt">
+      </label>
+      <div class="grid-2">
+        <label><span data-i18n="fieldTitle">Judul dokumen</span>
+          <input type="text" name="title" required minlength="3" maxlength="160" placeholder="Sertifikat Pelatihan …">
+        </label>
+        <label><span data-i18n="fieldIssuer">Penerbit</span>
+          <input type="text" name="issuer" required maxlength="160" placeholder="Universitas / perusahaan / lembaga">
+        </label>
+        <label><span data-i18n="fieldOwner">Nama pemilik (opsional)</span>
+          <input type="text" name="ownerName" maxlength="120" autocomplete="off">
+        </label>
+        <label><span data-i18n="fieldCategory">Kategori</span>
+          <select name="category" required>
+            <option value="Sertifikat">Sertifikat</option>
+            <option value="Ijazah">Ijazah</option>
+            <option value="Kontrak">Kontrak</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn btn-primary" type="submit" data-i18n="registerBtn">Hitung hash &amp; daftarkan</button>
+      <p class="form-msg" id="registerMsg" role="status"></p>
+    </form>
+    <div id="registerResult" hidden></div>
+  </section>
+
+  <section id="verify" class="card">
+    <h2 data-i18n="verifyTitle">Verifikasi dokumen</h2>
+    <p class="muted" data-i18n="verifySub">Unggah file yang sama persis, atau masukkan kode verifikasi / hash SHA-256.</p>
+    <form id="verifyFileForm">
+      <label><span data-i18n="verifyByFile">Verifikasi lewat file</span>
+        <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.txt">
+      </label>
+      <button class="btn btn-primary" type="submit" data-i18n="verifyFileBtn">Verifikasi file</button>
+    </form>
+    <div class="divider"><span data-i18n="or">atau</span></div>
+    <form id="verifyCodeForm" class="inline-form">
+      <label class="grow"><span data-i18n="verifyByCode">Kode verifikasi / hash SHA-256</span>
+        <input type="text" name="query" id="verifyQuery" placeholder="CV-XXXX-XXXX" autocomplete="off" spellcheck="false">
+      </label>
+      <button class="btn btn-primary" type="submit" data-i18n="verifyCodeBtn">Cek</button>
+    </form>
+    <p class="form-msg" id="verifyMsg" role="status"></p>
+    <div id="verifyResult" hidden></div>
+  </section>
+
+  <section id="registry" class="card">
+    <h2 data-i18n="registryTitle">Registry publik</h2>
+    <p class="muted" data-i18n="registrySub">Hanya hash dan metadata yang tampil — isi dokumen tidak pernah ada di sini. Data contoh bersifat fiktif.</p>
+    <form id="registryForm" class="inline-form">
+      <label class="grow"><span data-i18n="search">Cari judul, penerbit, kode, atau hash</span>
+        <input type="search" name="q" id="registryQ" autocomplete="off">
+      </label>
+      <label><span data-i18n="fieldCategory">Kategori</span>
+        <select name="category" id="registryCategory">
+          <option value="" data-i18n="allCategories">Semua</option>
+          <option value="Sertifikat">Sertifikat</option>
+          <option value="Ijazah">Ijazah</option>
+          <option value="Kontrak">Kontrak</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </label>
+      <button class="btn btn-ghost" type="submit" data-i18n="searchBtn">Cari</button>
+    </form>
+    <div id="registryList" class="registry-list"></div>
+  </section>
+
+  <section id="stats" class="card">
+    <h2 data-i18n="statsTitle">Statistik</h2>
+    <div class="grid-2">
+      <div>
+        <h3 data-i18n="byCategory">Dokumen per kategori</h3>
+        <div id="categoryBars"></div>
+      </div>
+      <div>
+        <h3 data-i18n="recentActivity">Aktivitas verifikasi terakhir (anonim)</h3>
+        <ul id="recentActivity" class="activity-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="revoke" class="card">
+    <h2 data-i18n="revokeTitle">Cabut dokumen</h2>
+    <p class="muted" data-i18n="revokeSub">Gunakan kunci pencabutan rahasia yang diterbitkan sekali saat pendaftaran. Dokumen yang dicabut tetap tercatat, dengan status “Dicabut”.</p>
+    <form id="revokeForm">
+      <div class="grid-2">
+        <label><span data-i18n="fieldCode">Kode verifikasi</span>
+          <input type="text" name="code" required placeholder="CV-XXXX-XXXX" autocomplete="off" spellcheck="false">
+        </label>
+        <label><span data-i18n="fieldRevokeKey">Kunci pencabutan</span>
+          <input type="password" name="revokeKey" required autocomplete="off">
+        </label>
+      </div>
+      <label><span data-i18n="fieldReason">Alasan (opsional)</span>
+        <input type="text" name="reason" maxlength="300">
+      </label>
+      <button class="btn btn-danger" type="submit" data-i18n="revokeBtn">Cabut dokumen</button>
+      <p class="form-msg" id="revokeMsg" role="status"></p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="howTitle">Cara kerja</h2>
+    <ol class="steps">
+      <li data-i18n="how1">File Anda di-hash dengan SHA-256 di memori server, lalu isinya dibuang — tidak disimpan.</li>
+      <li data-i18n="how2">Hash + metadata dicatat di registry dan mendapat kode verifikasi serta tautan berbagi.</li>
+      <li data-i18n="how3">Setiap pendaftaran di-anchor ke Ethereum Sepolia dalam mode SIMULASI lokal (tx hash &amp; nomor blok contoh). Kontrak Solidity asli tersedia di folder contracts/.</li>
+      <li data-i18n="how4">Verifikasi meng-hash ulang file dan membandingkannya. Sama persis = Terverifikasi. Berbeda = Tidak ditemukan.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n="footer">ChainlyVerify — anchoring Ethereum Sepolia adalah simulasi lokal, bukan transaksi blockchain nyata. Dokumen contoh bersifat fiktif.</p>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
